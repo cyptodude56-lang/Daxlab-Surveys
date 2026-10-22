@@ -25,7 +25,7 @@ function hashCode(withdrawalId: number, code: string) {
 type Me = { id: string; email: string; emailVerified: boolean; trustLevel?: string | null; status?: string | null };
 
 /** Step 1: validate and email a 6-digit code. Returns the new withdrawal id. */
-export async function requestWithdrawal(me: Me, input: { method: string; amountUsd: number; destination: string }) {
+export async function requestWithdrawal(me: Me, input: { method: string; amountUsd: number; destination: string; securityFlags?: string[] }) {
   const method = PAYOUT_METHODS.find((m) => m.id === input.method);
   if (!method) throw new WithdrawalError("Choose a payout method.");
   const destination = cleanAddress(method.id, input.destination);
@@ -57,8 +57,9 @@ export async function requestWithdrawal(me: Me, input: { method: string; amountU
     .select({ n: count() })
     .from(schema.withdrawal)
     .where(and(eq(schema.withdrawal.destination, destination), ne(schema.withdrawal.userId, me.id)));
-  const flags = shared.n > 0 ? "shared_destination" : null;
-  if (flags) {
+  const flagList = [...(shared.n > 0 ? ["shared_destination"] : []), ...(input.securityFlags ?? [])];
+  const flags = flagList.length ? flagList.join(", ") : null;
+  if (shared.n > 0) {
     await db.insert(schema.riskEvent).values({ userId: me.id, signal: "shared_payout_destination", points: 50 });
     await db.update(schema.user).set({ riskScore: sql`${schema.user.riskScore} + 50` }).where(eq(schema.user.id, me.id));
   }

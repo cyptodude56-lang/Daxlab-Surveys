@@ -109,7 +109,10 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
             <ul className="flex flex-col gap-2 text-sm">
               {devices.map((d) => (
                 <li key={d.id} className="border-b border-line pb-2 last:border-0">
-                  <span className="font-semibold">{d.ip}</span> <span className="text-xs text-subtle">· {fmtDate(d.seenAt)}</span>
+                  <span className="font-semibold">{d.ip}</span>
+                  {d.country && <span className="text-xs"> · {d.country}</span>}
+                  {d.ipType && <span className={`text-xs ${d.isProxy ? "font-bold" : ""}`}> · {d.isProxy ? `${d.ipType} (proxy)` : d.ipType}</span>}
+                  <span className="text-xs text-subtle"> · {d.context ?? "—"} · {fmtDate(d.seenAt)}</span>
                   <div className="truncate text-xs text-muted">{d.userAgent}</div>
                 </li>
               ))}
@@ -120,7 +123,13 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
           {risks.length === 0 ? <p className="text-sm text-muted">None.</p> : (
             <ul className="flex flex-col gap-1.5 text-sm">
               {risks.map((r) => (
-                <li key={r.id} className="flex justify-between gap-3"><span>{r.signal.replaceAll("_", " ")}</span><span className="text-subtle">+{r.points} · {fmtDate(r.createdAt)}</span></li>
+                <li key={r.id} className="flex justify-between gap-3">
+                  <span>
+                    <span className="font-semibold">{r.signal.replaceAll("_", " ")}</span>
+                    {r.detail && <span className="block text-xs text-muted">{r.detail}{r.ip ? ` · ${r.ip}` : ""}</span>}
+                  </span>
+                  <span className="flex-none text-subtle">+{r.points} · {fmtDate(r.createdAt)}</span>
+                </li>
               ))}
             </ul>
           )}

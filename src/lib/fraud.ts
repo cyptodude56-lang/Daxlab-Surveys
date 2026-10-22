@@ -1,21 +1,17 @@
-// Fraud checks interface. Mock always passes.
-// Phase 7: replace with IPQualityScore (VPN/proxy), Fingerprint (device) and Turnstile (bots).
+// Email checks. IP / VPN / country checks live in security.ts. Bot checks (Turnstile) come with Cloudflare.
+import disposableDomains from "disposable-email-domains";
 
-export type IpCheck = { country: string; isVpn: boolean; isProxy: boolean; fraudScore: number };
+let disposable: Set<string> | null = null;
 
-export interface FraudChecker {
-  checkIp(ip: string): Promise<IpCheck>;
-  verifyTurnstile(token: string | null): Promise<boolean>;
+/** True for throwaway inboxes (mailinator, 10minutemail, …) – about 120,000 known domains. */
+export function isDisposableEmail(email: string) {
+  disposable ??= new Set(disposableDomains as string[]);
+  const domain = email.trim().toLowerCase().split("@")[1] ?? "";
+  // Also catch subdomains like x.mailinator.com
+  const parts = domain.split(".");
+  for (let i = 0; i < parts.length - 1; i++) if (disposable.has(parts.slice(i).join("."))) return true;
+  return false;
 }
-
-export const mockFraud: FraudChecker = {
-  async checkIp() {
-    return { country: "US", isVpn: false, isProxy: false, fraudScore: 0 };
-  },
-  async verifyTurnstile() {
-    return true;
-  },
-};
 
 // Gmail ignores dots and +tags, so normalise to stop duplicate accounts.
 export function normalizeEmail(email: string) {

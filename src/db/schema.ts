@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 // DaxLab database schema (Drizzle ORM + Neon Postgres).
 // `user`, `session`, `account` and `verification` are Better Auth's tables
@@ -99,6 +99,10 @@ export const deviceSeen = pgTable(
     ip: text().notNull(),
     userAgent: text("user_agent").notNull(),
     fingerprint: text(),
+    country: text(), // ISO code from the IP (e.g. "US"), via Vercel
+    ipType: text("ip_type"), // e.g. "VPN", "Hosting", "Residential" (proxycheck.io)
+    isProxy: boolean("is_proxy"),
+    context: text(), // signup | login | survey | cashout
     seenAt: now(),
   },
   (t) => [index("device_seen_ip_idx").on(t.ip), index("device_seen_fp_idx").on(t.fingerprint)],
@@ -187,7 +191,29 @@ export const riskEvent = pgTable("risk_event", {
   userId: text("user_id").notNull().references(() => user.id),
   signal: text().notNull(),
   points: integer().notNull(),
+  detail: text(), // e.g. "IP DE, account Egypt · login"
+  ip: text(),
   createdAt: now(),
+});
+
+// Cached VPN/proxy lookups (one per IP, refreshed after 24 h) so we stay inside the free quota.
+export const ipCheck = pgTable("ip_check", {
+  ip: text().primaryKey(),
+  isProxy: boolean("is_proxy").notNull(),
+  type: text(),
+  isoCode: text("iso_code"),
+  risk: integer(),
+  provider: text().notNull(),
+  checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Better Auth rate-limit counters. Stored in the database because Vercel runs many
+// short-lived servers – limits kept in memory would reset on every request.
+export const rateLimit = pgTable("rate_limit", {
+  id: text().primaryKey(),
+  key: text().notNull().unique(),
+  count: integer().notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
 // Used only by /api/health/db to prove reads and writes work.

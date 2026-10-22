@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
+import { safeAssess } from "@/lib/security";
 import { requireUser } from "@/lib/session";
 import { confirmWithdrawal, requestWithdrawal, WithdrawalError } from "@/lib/withdrawals";
 
@@ -15,7 +17,10 @@ function fail(e: unknown): { ok: false; error: string } {
 export async function startCashout(input: { method: string; amountUsd: number; destination: string }): Promise<Result<{ id: number; summary: string }>> {
   const me = await requireUser();
   try {
-    const r = await requestWithdrawal(me, input);
+    // IP / VPN / country check. Findings are attached to the request for admin review.
+    const check = await safeAssess({ userId: me.id, accountCountry: me.country, headers: await headers(), context: "cashout" });
+    if (check?.block) return { ok: false, error: check.block };
+    const r = await requestWithdrawal(me, { ...input, securityFlags: check?.signals ?? [] });
     return { ok: true, ...r };
   } catch (e) {
     return fail(e);

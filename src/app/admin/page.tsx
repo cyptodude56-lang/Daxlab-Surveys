@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminDashboard() {
   const db = getDb();
   const dayAgo = sql`now() - interval '24 hours'`;
-  const [[users], [newUsers], [pendingW], [pendingPts], [credited24], [completes24], recentAudit] = await Promise.all([
+  const [[users], [newUsers], [pendingW], [pendingPts], [credited24], [completes24], recentAudit, recentRisk] = await Promise.all([
     db.select({ n: count() }).from(schema.user),
     db.select({ n: count() }).from(schema.user).where(gte(schema.user.createdAt, dayAgo)),
     db.select({ n: count(), pts: sum(schema.withdrawal.amountPts) }).from(schema.withdrawal).where(eq(schema.withdrawal.status, "pending")),
@@ -17,6 +17,9 @@ export default async function AdminDashboard() {
     db.select({ pts: sum(schema.ledgerEntry.amountPts) }).from(schema.ledgerEntry).where(sql`${schema.ledgerEntry.type} = 'survey_credit' and ${schema.ledgerEntry.createdAt} >= ${dayAgo}`),
     db.select({ n: count() }).from(schema.postback).where(gte(schema.postback.processedAt, dayAgo)),
     db.select().from(schema.adminAudit).orderBy(desc(schema.adminAudit.createdAt)).limit(10),
+    db.select({ r: schema.riskEvent, email: schema.user.email, score: schema.user.riskScore })
+      .from(schema.riskEvent).innerJoin(schema.user, eq(schema.user.id, schema.riskEvent.userId))
+      .orderBy(desc(schema.riskEvent.createdAt)).limit(15),
   ]);
 
   const stats = [
@@ -45,6 +48,24 @@ export default async function AdminDashboard() {
           );
         })}
       </div>
+
+      <Card title="Recent security flags">
+        {recentRisk.length === 0 ? (
+          <p className="text-sm text-muted">No flags yet. VPNs, country mismatches and shared IPs show up here.</p>
+        ) : (
+          <Table head={["When", "User", "Flag", "Details", "Score"]}>
+            {recentRisk.map(({ r, email, score }) => (
+              <tr key={r.id}>
+                <td>{fmtDate(r.createdAt)}</td>
+                <td><Link className="font-semibold underline" href={`/admin/users/${r.userId}`}>{email}</Link></td>
+                <td className="font-semibold">{r.signal.replaceAll("_", " ")} <span className="text-subtle">+{r.points}</span></td>
+                <td className="text-muted">{r.detail ?? "—"}{r.ip ? ` · ${r.ip}` : ""}</td>
+                <td className={score >= 30 ? "font-bold" : ""}>{score}</td>
+              </tr>
+            ))}
+          </Table>
+        )}
+      </Card>
 
       <Card title="Recent admin actions">
         {recentAudit.length === 0 ? (

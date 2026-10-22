@@ -8,26 +8,18 @@ import { getDb, schema } from "@/db";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
 import { isAllowedPhone, phoneMatchesCountry, toE164 } from "./phone";
 import { sendSms } from "./sms";
-import { normalizeEmail } from "./fraud";
+import { isDisposableEmail, normalizeEmail } from "./fraud";
+import { safeAssess } from "./security";
 
 const db = getDb();
 
 export const PHONE_BONUS_PTS = 100;
 
-function clientInfo(headers?: Headers | null) {
-  const ip =
-    headers?.get("cf-connecting-ip") ??
-    headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-    headers?.get("x-real-ip") ??
-    "unknown";
-  return { ip, userAgent: headers?.get("user-agent") ?? "unknown" };
-}
-
 export const auth = betterAuth({
   appName: "DaxLab Surveys",
   database: drizzleAdapter(db, {
     provider: "pg",
-    schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification },
+    schema: { user: schema.user, session: schema.session, account: schema.account, verification: schema.verification, rateLimit: schema.rateLimit },
   }),
 
   emailAndPassword: {
@@ -78,6 +70,15 @@ export const auth = betterAuth({
     accountLinking: { enabled: true, trustedProviders: ["google"] },
   },
 
+  // Use the IP our host reports, not one a visitor could fake (used for rate limits and sessions).
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: process.env.TRUST_CLOUDFLARE === "1"
+        ? ["cf-connecting-ip", "x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"]
+        : ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"],
+    },
+  },
+
   // Send auth errors (e.g. a cancelled Google sign-in) to our own log-in page.
   onAPIError: { errorURL: "/login" },
 
@@ -98,6 +99,8 @@ export const auth = betterAuth({
   // Slow down password guessing and sign-up floods (also on in development).
   rateLimit: {
     enabled: true,
+    storage: "database", // shared across Vercel's servers (memory limits would reset constantly)
+    modelName: "rateLimit",
     window: 60,
     max: 100,
     customRules: {
@@ -116,6 +119,9 @@ export const auth = betterAuth({
       create: {
         // One account per person: block Gmail dot/+tag variations of an existing email.
         before: async (user, ctx) => {
+          if (isDisposableEmail(user.email)) {
+            throw new APIError("BAD_REQUEST", { message: "Please use a permanent email address, not a temporary one." });
+          }
           const emailNormalized = normalizeEmail(user.email);
           const [existing] = await db
             .select({ id: schema.user.id })
@@ -135,10 +141,14 @@ export const auth = betterAuth({
           }
           return { data: { ...user, emailNormalized, ...(referredById ? { referredById } : {}) } };
         },
-        // Record where the account was created from (used by fraud checks later).
+        // Where the account was created from: IP, country, VPN check (flags risk, see security.ts).
         after: async (user, ctx) => {
-          const { ip, userAgent } = clientInfo(ctx?.request?.headers ?? ctx?.headers);
-          await db.insert(schema.deviceSeen).values({ userId: user.id, ip, userAgent });
+          await safeAssess({
+            userId: user.id,
+            accountCountry: (user as { country?: string | null }).country,
+            headers: ctx?.request?.headers ?? ctx?.headers,
+            context: "signup",
+          });
         },
       },
     },
@@ -155,11 +165,15 @@ export const auth = betterAuth({
             throw new APIError("FORBIDDEN", { message: "This account is not active. Contact support." });
           }
         },
-        after: async (session) => {
-          await db.insert(schema.deviceSeen).values({
+        // Every log-in: IP, country, VPN check.
+        after: async (session, ctx) => {
+          const [u] = await db.select({ country: schema.user.country }).from(schema.user).where(eq(schema.user.id, session.userId)).limit(1);
+          await safeAssess({
             userId: session.userId,
-            ip: session.ipAddress ?? "unknown",
-            userAgent: session.userAgent ?? "unknown",
+            accountCountry: u?.country,
+            headers: ctx?.request?.headers ?? ctx?.headers,
+            context: "login",
+            userAgent: session.userAgent,
           });
         },
       },
