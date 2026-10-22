@@ -25,6 +25,7 @@ export function AuthForm({ mode, initialError }: { mode: "signup" | "login"; ini
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null); // "check your email" screen
   const [resent, setResent] = useState(false);
+  const [linkMode, setLinkMode] = useState(false); // "check your email" screen is for a sign-in link
   const isSignup = mode === "signup";
 
   async function google() {
@@ -36,8 +37,30 @@ export function AuthForm({ mode, initialError }: { mode: "signup" | "login"; ini
     }
   }
 
+  async function emailLink() {
+    const field = document.getElementById("email") as HTMLInputElement | null;
+    const email = field?.value.trim() ?? "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      field?.focus();
+      return setErrors({ email: "Enter your email first, then tap “Email me a sign-in link”." });
+    }
+    setErrors({});
+    setBusy(true);
+    const { error } = await authClient.signIn.magicLink({ email, callbackURL: "/earn", errorCallbackURL: "/login" });
+    setBusy(false);
+    if (error) {
+      return setErrors({ form: error.status === 429 ? "Too many links requested. Please wait a few minutes." : (error.message ?? "Could not send the link.") });
+    }
+    setLinkMode(true);
+    setSentTo(email);
+  }
+
   async function resend() {
     if (!sentTo) return;
+    if (linkMode) {
+      await authClient.signIn.magicLink({ email: sentTo, callbackURL: "/earn", errorCallbackURL: "/login" });
+      return setResent(true);
+    }
     await authClient.sendVerificationEmail({ email: sentTo, callbackURL: "/earn" });
     setResent(true);
   }
@@ -99,7 +122,11 @@ export function AuthForm({ mode, initialError }: { mode: "signup" | "login"; ini
         <div className="mt-6 flex flex-col gap-3" role="status">
           <h1 className="text-[30px] font-extrabold tracking-tight">Check your email</h1>
           <p className="text-[15px] leading-relaxed text-muted">
-            We sent a verification link to <strong className="text-ink">{sentTo}</strong>. Tap it to activate your account and start earning.
+            {linkMode ? (
+              <>If <strong className="text-ink">{sentTo}</strong> has a DaxLab account, we sent it a sign-in link. Tap it to log in – it works once, for 15 minutes.</>
+            ) : (
+              <>We sent a verification link to <strong className="text-ink">{sentTo}</strong>. Tap it to activate your account and start earning.</>
+            )}
           </p>
           <p className="text-sm text-subtle">Can&apos;t find it? Check your spam folder.</p>
         </div>
@@ -107,7 +134,11 @@ export function AuthForm({ mode, initialError }: { mode: "signup" | "login"; ini
           className="h-[52px] rounded-btn border-[1.5px] border-line bg-white text-base font-semibold transition-colors hover:border-ink disabled:opacity-60">
           {resent ? "Link sent again" : "Resend link"}
         </button>
-        <Link href="/login" className={`${textLink} text-center text-sm`}>Back to log in</Link>
+        {linkMode ? (
+          <button type="button" onClick={() => { setSentTo(null); setLinkMode(false); setResent(false); }} className={`${textLink} text-center text-sm`}>Back to log in</button>
+        ) : (
+          <Link href="/login" className={`${textLink} text-center text-sm`}>Back to log in</Link>
+        )}
       </main>
     );
   }
@@ -179,6 +210,12 @@ export function AuthForm({ mode, initialError }: { mode: "signup" | "login"; ini
           className="h-[54px] rounded-btn bg-cta text-[17px] font-extrabold text-on-cta transition-colors hover:bg-cta-hover disabled:opacity-70">
           {busy ? (isSignup ? "Creating account…" : "Logging in…") : isSignup ? "Create account" : "Log in"}
         </button>
+        {!isSignup && (
+          <button type="button" onClick={emailLink} disabled={busy}
+            className="h-[52px] rounded-btn border-[1.5px] border-line bg-white text-base font-semibold transition-colors hover:border-ink disabled:opacity-60">
+            Email me a sign-in link
+          </button>
+        )}
       </form>
 
       <p className="text-center text-sm text-muted">

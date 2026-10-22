@@ -75,3 +75,23 @@ export async function sendPasswordResetEmail(to: string, url: string) {
     if (process.env.NODE_ENV === "production") throw e;
   }
 }
+
+export async function sendSignInLinkEmail(to: string, url: string) {
+  if (process.env.NODE_ENV !== "production") console.log(`\n[dev] Sign-in link for ${to}:\n${url}\n`);
+  try {
+    await send({
+      to,
+      subject: "Your sign-in link – DaxLab Surveys",
+      text: `Tap this link to log in to DaxLab Surveys (valid for 15 minutes, works once):\n${url}\n\nIf you didn't ask for this, ignore this email – nobody can log in without the link.`,
+      html: `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111111">
+  <h1 style="font-size:22px;margin:0 0 12px">Log in to DaxLab Surveys</h1>
+  <p style="font-size:16px;line-height:1.5;margin:0 0 20px">Tap the button to log in. The link works once and expires in 15 minutes.</p>
+  <a href="${url}" style="display:inline-block;background:#F97316;color:#111111;font-weight:700;text-decoration:none;padding:14px 24px;border-radius:12px">Log in</a>
+  <p style="font-size:13px;color:#666666;margin:20px 0 0">If you didn't ask for this, ignore this email – nobody can log in without the link.</p>
+</div>`,
+    });
+  } catch (e) {
+    console.error(`[email] Could not send sign-in link to ${to}:`, e instanceof Error ? e.message : e);
+    if (process.env.NODE_ENV === "production") throw e;
+  }
+}

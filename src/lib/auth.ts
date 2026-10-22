@@ -1,11 +1,11 @@
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
-import { phoneNumber } from "better-auth/plugins";
+import { magicLink, phoneNumber } from "better-auth/plugins";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/db";
-import { sendPasswordResetEmail, sendVerificationEmail } from "./email";
+import { sendPasswordResetEmail, sendSignInLinkEmail, sendVerificationEmail } from "./email";
 import { isAllowedPhone, phoneMatchesCountry, toE164 } from "./phone";
 import { sendSms } from "./sms";
 import { isDisposableEmail, normalizeEmail } from "./fraud";
@@ -108,6 +108,8 @@ export const auth = betterAuth({
       "/sign-in/email": { window: 60, max: 10 },
       "/send-verification-email": { window: 300, max: 3 },
       "/request-password-reset": { window: 900, max: 3 },
+      "/sign-in/magic-link": { window: 900, max: 3 },
+      "/magic-link/verify": { window: 60, max: 10 },
       "/reset-password": { window: 60, max: 5 },
       "/phone-number/send-otp": { window: 3600, max: 3 }, // SMS costs money – keep it tight
       "/phone-number/verify": { window: 60, max: 5 },
@@ -216,6 +218,22 @@ export const auth = betterAuth({
   },
 
   plugins: [
+    // "Email me a sign-in link": log in without a password. Only for existing accounts –
+    // new people still sign up normally (country + 18+ confirmation).
+    magicLink({
+      disableSignUp: true,
+      expiresIn: 15 * 60,
+      sendMagicLink: async ({ email, url }) => {
+        const [u] = await db
+          .select({ status: schema.user.status })
+          .from(schema.user)
+          .where(eq(schema.user.email, email.trim().toLowerCase()))
+          .limit(1);
+        // Same reply either way, so nobody can test which emails have accounts.
+        if (!u || u.status !== "active") return;
+        await sendSignInLinkEmail(email, url);
+      },
+    }),
     phoneNumber({
       sendOTP: async ({ phoneNumber, code }) => {
         await sendSms(phoneNumber, `Your DaxLab Surveys code is ${code}. It expires in 10 minutes. Never share it.`);
