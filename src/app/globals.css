@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* ================================================================
+   THEME
+   Colours: ORANGE (white, black, orange; green only for credited points).
+   Font: Atkinson Hyperlegible (UI/UX skill pick), loaded in src/app/layout.tsx via next/font.
+
+   TEAL colours (UI/UX skill pick), if ever wanted again:
+     brand #0d9488, brand-strong #0f766e, on-brand #000000, cta #d97706,
+     cta-hover #b45309, on-cta #000000, ink #134e4a, muted #475569,
+     subtle #64748b, line #5eead4, track #e8f1f4, page #f0fdfa
+   ================================================================ */
+@theme {
+  --color-brand: #f97316; /* primary fills: balance card, selected tabs, progress */
+  --color-brand-strong: #f97316; /* orange text/icons – same orange as the mockup */
+  --color-on-brand: #111111; /* text on brand fills */
+  --color-cta: #f97316; /* main action buttons */
+  --color-cta-hover: #ea580c;
+  --color-on-cta: #111111;
+  --color-ink: #111111; /* main text */
+  --color-muted: #4d4d4d; /* secondary text */
+  --color-subtle: #666666; /* tertiary text */
+  --color-line: #e5e5e5; /* borders */
+  --color-track: #eeeeee; /* progress track, pressed state */
+  --color-page: #ffffff; /* page background */
+  --color-credited: #15803d; /* credited points only */
+  --font-sans: var(--font-digits), var(--font-atkinson), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --radius-btn: 14px;
+  --radius-card: 18px;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  /* Marcellus has one weight: show it as designed instead of a smeared fake bold. */
+  font-synthesis-weight: none;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled),
+summary,
+label:has(input[type="checkbox"]) {
+  cursor: pointer;
+}
+
+/* Visible keyboard focus on every control */
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
