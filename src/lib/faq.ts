@@ -1,5 +1,5 @@
 // FAQ shown on Profile → Help & FAQ. Numbers come from src/lib/payouts.ts.
-import { FIRST_REVIEW_HOURS, MIN_PAYOUT_USD, REFERRAL_BONUS_PTS, REVIEW_HOURS, STREAK_BONUS_PTS, STREAK_DAYS, TRUST_LIMITS } from "./payouts";
+import { FIRST_REVIEW_HOURS, MIN_PAYOUT_USD, POINTS_PER_USD, REFERRAL_BONUS_PTS, REVIEW_HOURS, STREAK_BONUS_PTS, STREAK_DAYS, TRUST_LIMITS } from "./payouts";
 
 export type Faq = { q: string; a: string };
 export type FaqGroup = { title: string; items: Faq[] };
@@ -11,7 +11,7 @@ export const TOP_QUESTIONS: Faq[] = [
   },
   {
     q: "How much can I earn?",
-    a: "Each survey shows its points before you start – usually 1,000 points = $1.00. Earnings depend on how many surveys you qualify for, which depends on your country and profile.",
+    a: "Each survey shows its points before you start – usually 100 points = $1.00. Earnings depend on how many surveys you qualify for, which depends on your country and profile.",
   },
   {
     q: "Why do companies pay for my opinion?",
@@ -39,10 +39,10 @@ export const FAQ_GROUPS: FaqGroup[] = [
   {
     title: "Points",
     items: [
-      { q: "What are points worth?", a: "1,000 points = $1.00 USD." },
+      { q: "What are points worth?", a: "100 points = $1.00 USD." },
       { q: "Why are my points “pending”?", a: "Partners confirm each completion before it's final. Points move from pending to available after 24 hours." },
       { q: "How does the daily streak work?", a: `Complete at least one survey a day (days are counted in UTC). On day ${STREAK_DAYS} in a row you get +${STREAK_BONUS_PTS} pts, then the streak starts over. Miss a day and it resets.` },
-      { q: "How do referrals work?", a: `Share your link from Profile → Invite friends. When a friend who joined with it gets their first cash-out paid, you get $${(REFERRAL_BONUS_PTS / 1000).toFixed(2)} (${REFERRAL_BONUS_PTS.toLocaleString("en-US")} pts). Self-referrals and shared devices or wallets don't count.` },
+      { q: "How do referrals work?", a: `Share your link from Profile → Invite friends. When a friend who joined with it gets their first cash-out paid, you get $${(REFERRAL_BONUS_PTS / POINTS_PER_USD).toFixed(2)} (${REFERRAL_BONUS_PTS.toLocaleString("en-US")} pts). Self-referrals and shared devices or wallets don't count.` },
       { q: "Why were my points reversed?", a: "A partner can reverse a completion if answers were rushed, inconsistent, or taken through a VPN. Read each question carefully and answer honestly." },
     ],
   },

@@ -13,7 +13,7 @@ import { safeAssess } from "./security";
 
 const db = getDb();
 
-export const PHONE_BONUS_PTS = 100;
+export const PHONE_BONUS_PTS = 10; // $0.10 at 100 points = $1
 
 export const auth = betterAuth({
   appName: "DaxLab Surveys",

@@ -37,14 +37,14 @@ export function cleanAddress(method: PayoutMethodId, raw: string) {
   return null;
 }
 
-export const POINTS_PER_USD = 1000;
+export const POINTS_PER_USD = 100;
 
 /** Bonus paid to the referrer when a referred friend's first cash-out is paid. */
-export const REFERRAL_BONUS_PTS = 2500; // $2.50
+export const REFERRAL_BONUS_PTS = 250; // $2.50
 
 /** Weekly streak: a survey on 7 days in a row pays this, then the streak starts over. */
 export const STREAK_DAYS = 7;
-export const STREAK_BONUS_PTS = 100;
+export const STREAK_BONUS_PTS = 10; // $0.10
 
 /** Cash-outs: reviewed within this many hours; the first one can take up to FIRST. */
 export const REVIEW_HOURS = 12;

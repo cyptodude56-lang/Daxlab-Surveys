@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSurvey, mockEnabled, mockSecret, signMock } from "@/lib/providers/mock";
 import { handlePostback, USER_SHARE } from "@/lib/postback";
+import { POINTS_PER_USD } from "@/lib/payouts";
 import { getSession } from "@/lib/session";
 
 // DEV ONLY: pretends to be the survey provider. It sends a signed postback
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
     txId: `mock_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     userId: session.user.id,
     surveyId: survey.id,
-    payoutUsd: survey.points / 1000 / USER_SHARE, // provider pays you; the user gets USER_SHARE of it
+    payoutUsd: survey.points / POINTS_PER_USD / USER_SHARE, // provider pays you; the user gets USER_SHARE of it
     status: "complete",
   });
 
