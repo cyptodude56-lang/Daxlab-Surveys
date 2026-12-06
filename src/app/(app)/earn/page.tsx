@@ -106,7 +106,8 @@ function ProfileCard({ done, total }: { done: number; total: number }) {
 
 export default async function EarnPage() {
   const me = await requireUser();
-  const surveys = await providers.mock.listSurveys({ id: me.id, country: me.country ?? "US" });
+  // In production the mock provider is off unless ENABLE_MOCK=1; then the list is simply empty.
+  const surveys = providers.mock ? await providers.mock.listSurveys({ id: me.id, country: me.country ?? "US" }) : [];
   const [progress, balances, streak] = await Promise.all([getProfileProgress(me.id), getBalances(me.id), getStreak(me.id)]);
   const points = Math.max(balances.available, 0);
   const firstName = (me.name || me.email.split("@")[0]).split(" ")[0];
