@@ -1,4 +1,5 @@
 // Small shared pieces for admin pages.
+import { POINTS_PER_USD } from "@/lib/payouts";
 export function Card({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-3 rounded-card border border-line bg-white p-4">
@@ -28,4 +29,4 @@ export const input = "h-9 rounded-lg border border-line bg-white px-2.5 text-sm 
 
 export const fmtDate = (d: Date | null | undefined) =>
   d ? new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
-export const usd = (pts: number) => `$${(pts / 1000).toFixed(2)}`;
+export const usd = (pts: number) => `$${(pts / POINTS_PER_USD).toFixed(2)}`;

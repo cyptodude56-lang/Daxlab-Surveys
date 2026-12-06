@@ -112,7 +112,7 @@ export default function Landing() {
           <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-3.5">
             <h2 className="text-[clamp(28px,4vw,40px)] font-extrabold tracking-tight">Cash out your way</h2>
             <p className="text-[17px] leading-relaxed text-muted">
-              1,000 points = $1.00. Cash-outs are paid in USDT to your wallet on Solana, BNB Smart Chain (BEP-20) or Tron (TRC-20). Each one is reviewed for security first.
+              100 points = $1.00. Cash-outs are paid in USDT to your wallet on Solana, BNB Smart Chain (BEP-20) or Tron (TRC-20). Each one is reviewed for security first.
             </p>
             <p className="text-[15px] text-muted">
               <strong className="text-ink">Available in:</strong> United States, Canada, United Kingdom, Australia, Western Europe, Latin America, South Africa, Egypt and more.

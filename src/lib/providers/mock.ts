@@ -24,12 +24,12 @@ export function mockSecret(): string | null {
 }
 
 const SURVEYS: Survey[] = [
-  { id: "48213", provider: "mock", minutes: 8, points: 650, kind: "quick" },
-  { id: "48377", provider: "mock", minutes: 3, points: 240, kind: "quick" },
-  { id: "49102", provider: "mock", minutes: 15, points: 1200, kind: "high" },
-  { id: "49250", provider: "mock", minutes: 5, points: 380, kind: "quick" },
-  { id: "49618", provider: "mock", minutes: 20, points: 1750, kind: "high" },
-  { id: "50034", provider: "mock", minutes: 6, points: 420, kind: "quick" },
+  { id: "48213", provider: "mock", minutes: 8, points: 65, kind: "quick" },
+  { id: "48377", provider: "mock", minutes: 3, points: 24, kind: "quick" },
+  { id: "49102", provider: "mock", minutes: 15, points: 120, kind: "high" },
+  { id: "49250", provider: "mock", minutes: 5, points: 38, kind: "quick" },
+  { id: "49618", provider: "mock", minutes: 20, points: 175, kind: "high" },
+  { id: "50034", provider: "mock", minutes: 6, points: 42, kind: "quick" },
 ];
 
 export function signMock(body: string) {
