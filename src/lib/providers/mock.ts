@@ -1,7 +1,27 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import type { PostbackEvent, Survey, SurveyProvider } from "./types";
 
-const SECRET = process.env.MOCK_POSTBACK_SECRET ?? "dev-secret-change-me";
+/**
+ * The mock provider is a dev/testing tool, never a production provider.
+ * It is enabled in development, and in production only when ENABLE_MOCK=1.
+ */
+export function mockEnabled() {
+  return process.env.NODE_ENV !== "production" || process.env.ENABLE_MOCK === "1";
+}
+
+/**
+ * The secret that signs mock postbacks.
+ * In production there is NO fallback: if MOCK_POSTBACK_SECRET is not set,
+ * this returns null and every mock postback is rejected. The old fallback
+ * value was printed in this public repo, so anyone could forge a postback
+ * signed with it and credit themselves real points.
+ * In development only, a throwaway fallback keeps local testing friction-free.
+ */
+export function mockSecret(): string | null {
+  const fromEnv = process.env.MOCK_POSTBACK_SECRET?.trim();
+  if (fromEnv) return fromEnv;
+  return process.env.NODE_ENV === "production" ? null : "dev-secret-change-me";
+}
 
 const SURVEYS: Survey[] = [
   { id: "48213", provider: "mock", minutes: 8, points: 650, kind: "quick" },
@@ -13,7 +33,9 @@ const SURVEYS: Survey[] = [
 ];
 
 export function signMock(body: string) {
-  return createHmac("sha256", SECRET).update(body).digest("hex");
+  const secret = mockSecret();
+  if (!secret) throw new Error("MOCK_POSTBACK_SECRET is not set, so mock postbacks cannot be signed.");
+  return createHmac("sha256", secret).update(body).digest("hex");
 }
 
 export const mockProvider: SurveyProvider = {
@@ -25,7 +47,7 @@ export const mockProvider: SurveyProvider = {
     return `/survey/${survey.id}`;
   },
   verifyPostback(rawBody, signature) {
-    if (!signature) return false;
+    if (!signature || !mockSecret()) return false;
     const expected = Buffer.from(signMock(rawBody));
     const given = Buffer.from(signature);
     return expected.length === given.length && timingSafeEqual(expected, given);

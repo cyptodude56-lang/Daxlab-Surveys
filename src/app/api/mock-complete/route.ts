@@ -1,13 +1,17 @@
 import { NextResponse } from "next/server";
-import { getSurvey, signMock } from "@/lib/providers/mock";
+import { getSurvey, mockEnabled, mockSecret, signMock } from "@/lib/providers/mock";
 import { handlePostback, USER_SHARE } from "@/lib/postback";
 import { getSession } from "@/lib/session";
 
 // DEV ONLY: pretends to be the survey provider. It sends a signed postback
 // through our real postback handler, exactly like CPX/BitLabs would.
 export async function POST(req: Request) {
-  if (process.env.NODE_ENV === "production" && process.env.ENABLE_MOCK !== "1") {
+  if (!mockEnabled()) {
     return NextResponse.json({ ok: false }, { status: 404 });
+  }
+  if (!mockSecret()) {
+    // Production with ENABLE_MOCK=1 but no secret set: refuse, never sign with a known fallback.
+    return NextResponse.json({ ok: false, error: "mock is not configured" }, { status: 500 });
   }
   const session = await getSession();
   if (!session) return NextResponse.json({ ok: false, error: "not logged in" }, { status: 401 });

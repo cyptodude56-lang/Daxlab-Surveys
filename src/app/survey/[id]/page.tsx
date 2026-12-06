@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { getDb, schema } from "@/db";
-import { getSurvey } from "@/lib/providers/mock";
+import { getSurvey, mockEnabled } from "@/lib/providers/mock";
 import { safeAssess } from "@/lib/security";
 import { requireUser } from "@/lib/session";
 import { MockSurvey } from "./MockSurvey";
@@ -11,6 +11,7 @@ export const metadata = { title: "Survey – DaxLab Surveys" };
 export default async function SurveyPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const me = await requireUser();
+  if (!mockEnabled()) notFound(); // the mock surveys do not exist in production unless ENABLE_MOCK=1
   const survey = getSurvey(id);
   if (!survey) notFound();
   // Record that the user started this survey (used for speed checks and missing-credit claims).
