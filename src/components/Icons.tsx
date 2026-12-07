@@ -15,6 +15,9 @@ const base = (size = 24) => ({
 export const IconList = ({ className, size }: P) => (
   <svg {...base(size)} className={className}><path d="M4 6h16M4 12h16M4 18h10" /></svg>
 );
+export const IconGrid = ({ className, size }: P) => (
+  <svg {...base(size)} className={className}><rect x="4" y="4" width="7" height="7" rx="2" /><rect x="13" y="4" width="7" height="7" rx="2" /><rect x="4" y="13" width="7" height="7" rx="2" /><rect x="13" y="13" width="7" height="7" rx="2" /></svg>
+);
 export const IconWallet = ({ className, size }: P) => (
   <svg {...base(size)} className={className}><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M16 12.5h2" /></svg>
 );
